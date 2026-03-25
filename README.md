@@ -28,6 +28,7 @@ gh extension install maxbeizer/gh-fishbowl
 gh fishbowl              # just vibes
 gh fishbowl --theme halloween  # spooky season 🎃
 gh fishbowl --repo owner/name  # repo stats as decorations
+gh fishbowl -R auto            # stats from current repo
 ```
 
 Press **any key** or **Ctrl+C** to exit. Press **i** to swim! 🏊
@@ -41,7 +42,7 @@ Press **any key** or **Ctrl+C** to exit. Press **i** to swim! 🏊
 | `--no-bubbles` | `false` | Disable rising bubbles |
 | `--no-seaweed` | `false` | Disable seaweed and bottom decorations |
 | `--theme` | `auto` | Seasonal theme: `auto\|halloween\|winter\|spring\|summer` |
-| `--repo` | | GitHub repo (`owner/name`) to show stats as decorations |
+| `--repo`, `-R` | | GitHub repo (`owner/name` or `auto`) to show stats as decorations |
 
 ## Features
 
@@ -73,7 +74,7 @@ The water surface changes based on your local time — bright ripples by day, so
 - **Summer** (Jun–Aug): sunfish, clownfish, tropical vibes
 
 ### 📊 Repo Stats
-Pass `--repo owner/name` to scatter starfish (☆) for stars and tridents (Ψ) for forks.
+Pass `--repo owner/name` to scatter starfish (☆) for stars and tridents (Ψ) for forks. Use `--repo auto` (or `-R auto`) to detect the repo from your current git checkout.
 
 ## Development
 

@@ -362,9 +362,11 @@ func renderSurface(s *Screen, phase int, tod TimeOfDay) {
 
 	pat := patterns[phase%4]
 	runes := []rune(pat)
-	if len(runes) > s.Width {
-		runes = runes[:s.Width]
+	// Tile the pattern to fill the full terminal width
+	for len(runes) < s.Width {
+		runes = append(runes, []rune(pat)...)
 	}
+	runes = runes[:s.Width]
 	s.Write(1, 1, string(runes))
 }
 

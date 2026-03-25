@@ -43,7 +43,7 @@ Press any key or Ctrl+C to exit. Press 'i' to swim!`,
 	rootCmd.Flags().Bool("no-bubbles", false, "disable bubbles")
 	rootCmd.Flags().Bool("no-seaweed", false, "disable seaweed and bottom decorations")
 	rootCmd.Flags().String("theme", "auto", "seasonal theme: auto|halloween|winter|spring|summer")
-	rootCmd.Flags().String("repo", "", "GitHub repo (owner/name) to show stats as decorations")
+	rootCmd.Flags().StringP("repo", "R", "", "GitHub repo (owner/name or 'auto') to show stats as decorations")
 
 	if err := rootCmd.Execute(); err != nil {
 		userMessages.Printf("error: %v", err)
