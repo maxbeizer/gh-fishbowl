@@ -2,7 +2,7 @@ package fishbowl
 
 import "math/rand"
 
-const bottomRows = 3 // rows reserved for seaweed + floor
+const bottomRows = 5 // rows reserved for seaweed + floor + structures
 
 // Seaweed represents a swaying strand of seaweed.
 type Seaweed struct {
@@ -11,6 +11,7 @@ type Seaweed struct {
 	Phase  int
 	Speed  int // frames between sway changes
 	tick   int
+	Style  int // 0 = classic, 1 = bushy, 2 = kelp
 }
 
 // SpawnSeaweed creates seaweed at a given x position.
@@ -19,7 +20,8 @@ func SpawnSeaweed(x, height int) *Seaweed {
 		X:      x,
 		Height: height,
 		Phase:  rand.Intn(4),
-		Speed:  8 + rand.Intn(8),
+		Speed:  6 + rand.Intn(10),
+		Style:  rand.Intn(3),
 	}
 }
 
@@ -34,22 +36,51 @@ func (sw *Seaweed) Update() {
 
 // Render draws the seaweed on screen.
 func (sw *Seaweed) Render(s *Screen, floorRow int) {
-	// Sway patterns for different phases
-	patterns := [4][]rune{
-		{'|', '/', '|'},
-		{'/', '|', '\\'},
-		{'|', '\\', '|'},
-		{'\\', '|', '/'},
-	}
-
-	pat := patterns[sw.Phase%4]
-	for i := 0; i < sw.Height && i < len(pat); i++ {
-		row := floorRow - i - 1
-		if row >= 1 && row <= s.Height && sw.X >= 1 && sw.X <= s.Width {
-			s.Write(row, sw.X, string(pat[i]))
+	switch sw.Style {
+	case 1: // bushy seaweed
+		bushy := [4][]string{
+			{"}", ")", "}", ")"},
+			{")", "}", ")", "}"},
+			{"{", "(", "{", "("},
+			{"(", "{", "(", "{"},
+		}
+		pat := bushy[sw.Phase%4]
+		for i := 0; i < sw.Height && i < len(pat); i++ {
+			row := floorRow - i - 1
+			if row >= 1 && row <= s.Height && sw.X >= 1 && sw.X <= s.Width {
+				s.Write(row, sw.X, pat[i])
+			}
+		}
+	case 2: // kelp (double-wide)
+		kelp := [4][]string{
+			{"|)", "(|", "|)", "(|"},
+			{"(|", "|)", "(|", "|)"},
+			{"|}", "{|", "|}", "{|"},
+			{"{|", "|}", "{|", "|}"},
+		}
+		pat := kelp[sw.Phase%4]
+		for i := 0; i < sw.Height && i < len(pat); i++ {
+			row := floorRow - i - 1
+			if row >= 1 && row <= s.Height && sw.X >= 1 && sw.X+1 <= s.Width {
+				s.Write(row, sw.X, pat[i])
+			}
+		}
+	default: // classic
+		patterns := [4][]rune{
+			{'|', '/', '|', '/'},
+			{'/', '|', '\\', '|'},
+			{'|', '\\', '|', '\\'},
+			{'\\', '|', '/', '|'},
+		}
+		pat := patterns[sw.Phase%4]
+		for i := 0; i < sw.Height && i < len(pat); i++ {
+			row := floorRow - i - 1
+			if row >= 1 && row <= s.Height && sw.X >= 1 && sw.X <= s.Width {
+				s.Write(row, sw.X, string(pat[i]))
+			}
 		}
 	}
-	// Draw the base tilde
+	// Draw the base
 	if floorRow >= 1 && floorRow <= s.Height && sw.X >= 1 && sw.X <= s.Width {
 		s.Write(floorRow, sw.X, "~")
 	}
@@ -61,24 +92,56 @@ type Decoration struct {
 	Char string
 }
 
-var decorationChars = []string{"*", "☆", "♦", "⚬", "∘", ".", ",", "'", "^"}
+// Structure is a multi-line bottom decoration (treasure chest, castle, etc.)
+type Structure struct {
+	X     int
+	Lines []string // bottom-up: index 0 = floor row, 1 = above, etc.
+}
 
-// GenerateFloor creates the seaweed, decorations, and sandy bottom for a given width.
-func GenerateFloor(screenW, screenH int) ([]Seaweed, []Decoration, string) {
-	floorRow := screenH
+var treasureChest = []string{
+	`___________`,
+	`|  $ $ $  |`,
+	`|_________|`,
+	` \°°°°°°°/ `,
+}
 
-	// Seaweed: place every 5-9 columns
+var castle = []string{
+	`  |T|  `,
+	` _|_|_ `,
+	`| . . |`,
+	`|_____|`,
+}
+
+var coralCluster = []string{
+	` ()() `,
+	`()(())`,
+	` \||/ `,
+}
+
+var anchor = []string{
+	`  _|_  `,
+	`  | |  `,
+	` _/ \_ `,
+	`(_   _)`,
+	`  |_|  `,
+}
+
+var decorationChars = []string{"*", "☆", "♦", "⚬", "∘", ".", ",", "'", "^", "o"}
+
+// GenerateFloor creates the seaweed, decorations, structures, and sandy bottom.
+func GenerateFloor(screenW, screenH int) ([]Seaweed, []Decoration, []Structure, string) {
+	// Seaweed: place every 4-8 columns, more densely
 	var weeds []Seaweed
-	x := 3
+	x := 2
 	for x < screenW-2 {
-		h := 2 + rand.Intn(3) // height 2-4
+		h := 2 + rand.Intn(4) // height 2-5
 		weeds = append(weeds, *SpawnSeaweed(x, h))
-		x += 5 + rand.Intn(5)
+		x += 4 + rand.Intn(5)
 	}
 
-	// Decorations scattered between seaweed
+	// Decorations scattered along the floor
 	var decos []Decoration
-	for i := 0; i < screenW/8; i++ {
+	for i := 0; i < screenW/6; i++ {
 		dx := 2 + rand.Intn(screenW-4)
 		decos = append(decos, Decoration{
 			X:    dx,
@@ -86,18 +149,41 @@ func GenerateFloor(screenW, screenH int) ([]Seaweed, []Decoration, string) {
 		})
 	}
 
-	// Sandy bottom line
-	floor := buildFloorLine(screenW)
+	// Place 2-3 structures spread across the bottom
+	var structures []Structure
+	allStructures := [][]string{treasureChest, castle, coralCluster, anchor}
+	placed := 0
+	structCount := 2
+	if screenW > 100 {
+		structCount = 3
+	}
+	sectionWidth := screenW / (structCount + 1)
+	for i := 0; i < structCount && i < len(allStructures); i++ {
+		sx := sectionWidth*(i+1) - len(allStructures[i][0])/2 + rand.Intn(10) - 5
+		if sx < 2 {
+			sx = 2
+		}
+		if sx+len(allStructures[i][0]) > screenW-2 {
+			sx = screenW - len(allStructures[i][0]) - 2
+		}
+		structures = append(structures, Structure{
+			X:     sx,
+			Lines: allStructures[i],
+		})
+		placed++
+	}
+	_ = placed
 
-	_ = floorRow // used by callers
-	return weeds, decos, floor
+	floor := buildFloorLine(screenW)
+	return weeds, decos, structures, floor
 }
 
 func buildFloorLine(width int) string {
-	chars := []rune{'═', '─', '╌', '~', '·', '.', ','}
+	chars := []rune{'═', '─', '╌', '~', '·', '.', ',', '░'}
 	line := make([]rune, width)
 	for i := range line {
-		if rand.Intn(5) == 0 {
+		r := rand.Intn(8)
+		if r < 2 {
 			line[i] = chars[rand.Intn(len(chars))]
 		} else {
 			line[i] = '─'
@@ -107,8 +193,23 @@ func buildFloorLine(width int) string {
 }
 
 // RenderFloor draws the bottom environment.
-func RenderFloor(s *Screen, weeds []Seaweed, decos []Decoration, floorLine string) {
+func RenderFloor(s *Screen, weeds []Seaweed, decos []Decoration, structures []Structure, floorLine string) {
 	floorRow := s.Height
+
+	// Structures (draw first so seaweed can overlap)
+	for _, st := range structures {
+		for i, line := range st.Lines {
+			row := floorRow - i
+			if row >= 1 && row <= s.Height {
+				for j, ch := range line {
+					c := st.X + j
+					if c >= 1 && c <= s.Width && ch != ' ' {
+						s.Write(row, c, string(ch))
+					}
+				}
+			}
+		}
+	}
 
 	// Seaweed
 	for i := range weeds {
@@ -125,7 +226,6 @@ func RenderFloor(s *Screen, weeds []Seaweed, decos []Decoration, floorLine strin
 
 	// Floor line at bottom
 	if floorRow >= 1 && floorRow <= s.Height {
-		// Truncate or pad to screen width
 		runes := []rune(floorLine)
 		if len(runes) > s.Width {
 			runes = runes[:s.Width]

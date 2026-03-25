@@ -11,6 +11,7 @@ type Bubble struct {
 }
 
 var bubbleChars = []rune{'°', '○', 'o', '◦', '·'}
+var smallBubbles = []rune{'·', '°', '◦'}
 
 // SpawnBubble creates a bubble at a random bottom position.
 func SpawnBubble(screenW, screenH, bottomReserved int) *Bubble {
@@ -20,9 +21,24 @@ func SpawnBubble(screenW, screenH, bottomReserved int) *Bubble {
 	return &Bubble{
 		X:     x,
 		Y:     y,
-		VY:    -(0.2 + rand.Float64()*0.4), // rise speed
+		VY:    -(0.2 + rand.Float64()*0.4),
 		Drift: (rand.Float64() - 0.5) * 0.3,
 		Char:  bubbleChars[rand.Intn(len(bubbleChars))],
+	}
+}
+
+// SpawnFishBubble creates a tiny bubble near a fish's mouth.
+func SpawnFishBubble(fishX, fishY float64, goingLeft bool, fishWidth int) *Bubble {
+	x := fishX + float64(fishWidth)
+	if goingLeft {
+		x = fishX - 1
+	}
+	return &Bubble{
+		X:     x,
+		Y:     fishY,
+		VY:    -(0.3 + rand.Float64()*0.3),
+		Drift: (rand.Float64() - 0.5) * 0.2,
+		Char:  smallBubbles[rand.Intn(len(smallBubbles))],
 	}
 }
 

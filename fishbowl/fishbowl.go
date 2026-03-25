@@ -10,10 +10,10 @@ import (
 
 // Config holds the fishbowl settings.
 type Config struct {
-	FPS        int
-	FishCount  int  // 0 = auto
-	NoBubbles  bool
-	NoSeaweed  bool
+	FPS       int
+	FishCount int // 0 = auto
+	NoBubbles bool
+	NoSeaweed bool
 }
 
 // Run starts the fishbowl screensaver and blocks until exit.
@@ -30,13 +30,12 @@ func Run(cfg Config) error {
 
 	fishCount := cfg.FishCount
 	if fishCount <= 0 {
-		// Auto: roughly 1 fish per 200 cells, minimum 3
 		fishCount = (screen.Width * screen.Height) / 200
-		if fishCount < 3 {
-			fishCount = 3
+		if fishCount < 4 {
+			fishCount = 4
 		}
-		if fishCount > 25 {
-			fishCount = 25
+		if fishCount > 30 {
+			fishCount = 30
 		}
 	}
 
@@ -44,7 +43,7 @@ func Run(cfg Config) error {
 	var fish []*Fish
 	for i := 0; i < fishCount; i++ {
 		f := SpawnFish(screen.Width, screen.Height, bottomRows)
-		// Scatter initial positions across screen rather than all at edges
+		// Scatter initial positions across screen
 		if i < fishCount/2 {
 			f.X = float64(rand.Intn(screen.Width))
 		}
@@ -54,11 +53,15 @@ func Run(cfg Config) error {
 	var bubbles []*Bubble
 	var weeds []Seaweed
 	var decos []Decoration
+	var structures []Structure
 	var floorLine string
 
 	if !cfg.NoSeaweed {
-		weeds, decos, floorLine = GenerateFloor(screen.Width, screen.Height)
+		weeds, decos, structures, floorLine = GenerateFloor(screen.Width, screen.Height)
 	}
+
+	// Water surface ripple
+	surfacePhase := 0
 
 	// Input and signal channels
 	inputCh := make(chan string, 1)
@@ -70,13 +73,13 @@ func Run(cfg Config) error {
 	ticker := time.NewTicker(time.Second / time.Duration(cfg.FPS))
 	defer ticker.Stop()
 
-	// Bubble spawn timer
 	bubbleTimer := 0
+	frameCount := 0
 
 	for {
 		select {
 		case <-ticker.C:
-			// Resize check
+			frameCount++
 			screen.Resize()
 
 			// Update fish
@@ -94,10 +97,16 @@ func Run(cfg Config) error {
 			// Update bubbles
 			if !cfg.NoBubbles {
 				bubbleTimer++
-				// Spawn a new bubble every ~15-30 frames
-				if bubbleTimer >= 15+rand.Intn(16) {
+				if bubbleTimer >= 10+rand.Intn(12) {
 					bubbleTimer = 0
 					bubbles = append(bubbles, SpawnBubble(screen.Width, screen.Height, bottomRows))
+				}
+
+				// Fish occasionally blow tiny bubbles
+				for _, f := range fish {
+					if rand.Intn(80) == 0 {
+						bubbles = append(bubbles, SpawnFishBubble(f.X, f.Y, f.GoingLeft, f.Species.Width))
+					}
 				}
 
 				alive := bubbles[:0]
@@ -117,16 +126,21 @@ func Run(cfg Config) error {
 				}
 			}
 
+			// Animate water surface
+			if frameCount%6 == 0 {
+				surfacePhase = (surfacePhase + 1) % 4
+			}
+
 			// Render frame
 			screen.BeginFrame()
-
-			// Clear screen content area (draw spaces would be slow,
-			// so we just clear and redraw)
 			screen.Write(1, 1, "\033[2J\033[H")
 
-			// Draw floor first (bottom layer)
+			// Draw water surface ripple (row 1)
+			renderSurface(screen, surfacePhase)
+
+			// Draw floor
 			if !cfg.NoSeaweed {
-				RenderFloor(screen, weeds, decos, floorLine)
+				RenderFloor(screen, weeds, decos, structures, floorLine)
 			}
 
 			// Draw bubbles
@@ -134,7 +148,7 @@ func Run(cfg Config) error {
 				b.Render(screen)
 			}
 
-			// Draw fish (top layer)
+			// Draw fish
 			for _, f := range fish {
 				f.Render(screen)
 			}
@@ -148,4 +162,20 @@ func Run(cfg Config) error {
 			return nil
 		}
 	}
+}
+
+// renderSurface draws an animated water surface line at the top.
+func renderSurface(s *Screen, phase int) {
+	patterns := [4]string{
+		`~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'`,
+		`'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~`,
+		`.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~`,
+		`~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.`,
+	}
+	pat := patterns[phase%4]
+	runes := []rune(pat)
+	if len(runes) > s.Width {
+		runes = runes[:s.Width]
+	}
+	s.Write(1, 1, string(runes))
 }

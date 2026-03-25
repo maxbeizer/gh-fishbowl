@@ -8,114 +8,201 @@ type Fish struct {
 	VX, VY    float64
 	Species   *FishSpecies
 	GoingLeft bool
+	Frame     int // animation frame for tail wiggle
+	frameTick int
 }
 
 // FishSpecies defines the ASCII art for a type of fish.
 type FishSpecies struct {
-	Name      string
-	Right     []string // lines when swimming right
-	Left      []string // lines when swimming left
-	Width     int
-	Height    int
+	Name   string
+	Right  [][]string // animation frames when swimming right
+	Left   [][]string // animation frames when swimming left
+	Width  int
+	Height int
+}
+
+// helper to build a species with a single static frame in each direction
+func static(name string, right, left []string, w, h int) *FishSpecies {
+	return &FishSpecies{Name: name, Right: [][]string{right}, Left: [][]string{left}, Width: w, Height: h}
+}
+
+// helper for animated species (multiple frames per direction)
+func animated(name string, right, left [][]string, w, h int) *FishSpecies {
+	return &FishSpecies{Name: name, Right: right, Left: left, Width: w, Height: h}
 }
 
 var allSpecies = []*FishSpecies{
-	{
-		Name:   "minnow",
-		Right:  []string{"><>"},
-		Left:   []string{"<><"},
-		Width:  3,
-		Height: 1,
-	},
-	{
-		Name:   "fish",
-		Right:  []string{"><))°>"},
-		Left:   []string{"<°((<>"},
-		Width:  6,
-		Height: 1,
-	},
-	{
-		Name:   "angelfish",
-		Right:  []string{"}°)))><"},
-		Left:   []string{"<(((°{"},
-		Width:  7,
-		Height: 1,
-	},
-	{
-		Name:   "pufferfish",
-		Right:  []string{"<('O')>"},
-		Left:   []string{"<('O')>"},
-		Width:  7,
-		Height: 1,
-	},
-	{
-		Name:  "bigfish",
-		Right: []string{
-			`  __`,
-			`><°_)>`,
+	// ── Tiny cuties ──
+	static("minnow", []string{"><>"}, []string{"<><"}, 3, 1),
+
+	animated("minnow-wiggle",
+		[][]string{
+			{`~><>`},
+			{`-><>`},
 		},
-		Left: []string{
-			`__`,
-			`<(_°><`,
+		[][]string{
+			{`<><~`},
+			{`<><-`},
+		}, 4, 1),
+
+	// ── Classic fish with animated tail ──
+	animated("fish",
+		[][]string{
+			{`><))°>`},
+			{`>}))°>`},
 		},
-		Width:  6,
-		Height: 2,
-	},
-	{
-		Name:  "whale",
-		Right: []string{
-			`   .------.`,
-			`>=(_°___  /`,
-			`   '------'`,
+		[][]string{
+			{`<°((<>`},
+			{`<°(({<`},
+		}, 6, 1),
+
+	// ── Cute angelfish ──
+	animated("angelfish",
+		[][]string{
+			{` /\    `, `}  °)> `, ` \/    `},
+			{` /|    `, `}  °)> `, ` \|    `},
 		},
-		Left: []string{
-			`.------.`,
-			`\  ___°_)=<`,
-			`'------'`,
+		[][]string{
+			{`    /\ `, ` <(°  {`, `    \/ `},
+			{`    |\ `, ` <(°  {`, `    |/ `},
+		}, 7, 3),
+
+	// ── Pufferfish (round and adorable) ──
+	static("pufferfish",
+		[]string{
+			` .---. `,
+			`( 'o'>)`,
+			` '---' `,
 		},
-		Width:  11,
-		Height: 3,
-	},
-	{
-		Name:   "shrimp",
-		Right:  []string{`~>°)}`},
-		Left:   []string{`{(°<~`},
-		Width:  5,
-		Height: 1,
-	},
-	{
-		Name:  "jellyfish",
-		Right: []string{
-			` .---.`,
-			`( °_° )`,
-			` )/ \(`,
+		[]string{
+			` .---. `,
+			`(<'o' )`,
+			` '---' `,
+		}, 7, 3),
+
+	// ── Seahorse ──
+	static("seahorse",
+		[]string{
+			`  /)  `,
+			` (°>  `,
+			`  |\  `,
+			`  /j  `,
 		},
-		Left: []string{
-			` .---.`,
-			`( °_° )`,
-			` )/ \(`,
+		[]string{
+			`  (\  `,
+			`  <°) `,
+			`  /|  `,
+			`  j\  `,
+		}, 6, 4),
+
+	// ── Tropical fish (tall and fancy) ──
+	animated("tropical",
+		[][]string{
+			{`  ,  `, ` /°> `, `  '  `},
+			{`  .  `, ` /°> `, `  ,  `},
 		},
-		Width:  7,
-		Height: 3,
-	},
-	{
-		Name:   "crab",
-		Right:  []string{`V(°_°)V`},
-		Left:   []string{`V(°_°)V`},
-		Width:  7,
-		Height: 1,
-	},
-	{
-		Name:  "squid",
-		Right: []string{
-			` <°_>===`,
+		[][]string{
+			{`  ,  `, ` <°\ `, `  '  `},
+			{`  .  `, ` <°\ `, `  ,  `},
+		}, 5, 3),
+
+	// ── Whale (big and majestic) ──
+	animated("whale",
+		[][]string{
+			{
+				`    .---------.`,
+				`>==( °  ___   )`,
+				`    '---------'`,
+			},
+			{
+				`    .---------.`,
+				` >=( °  ___   )`,
+				`    '---------'`,
+			},
 		},
-		Left: []string{
-			`===<_°>`,
+		[][]string{
+			{
+				`.---------.    `,
+				`(   ___  ° )==<`,
+				`'---------'    `,
+			},
+			{
+				`.---------.    `,
+				`(   ___  ° )=< `,
+				`'---------'    `,
+			},
+		}, 15, 3),
+
+	// ── Jellyfish (bobs gently) ──
+	animated("jellyfish",
+		[][]string{
+			{` .--.  `, `( °° ) `, ` }  {  `, ` /  \  `},
+			{` .--.  `, `( °° ) `, ` {  }  `, `  \/   `},
 		},
-		Width:  8,
-		Height: 1,
-	},
+		[][]string{
+			{` .--.  `, `( °° ) `, ` }  {  `, ` /  \  `},
+			{` .--.  `, `( °° ) `, ` {  }  `, `  \/   `},
+		}, 7, 4),
+
+	// ── Crab (walks sideways on the bottom) ──
+	animated("crab",
+		[][]string{
+			{`V('.')V`},
+			{`\('.')/`},
+		},
+		[][]string{
+			{`V('.')V`},
+			{`\('.')/`},
+		}, 7, 1),
+
+	// ── Turtle ──
+	static("turtle",
+		[]string{
+			`    __  `,
+			`>--{°_) `,
+			`   ^^   `,
+		},
+		[]string{
+			`  __    `,
+			` (_°}--<`,
+			`   ^^   `,
+		}, 8, 3),
+
+	// ── Octopus ──
+	animated("octopus",
+		[][]string{
+			{` .---.  `, `( °_° ) `, ` /|X|\  `},
+			{` .---.  `, `( °_° ) `, ` \|X|/  `},
+		},
+		[][]string{
+			{` .---.  `, `( °_° ) `, ` /|X|\  `},
+			{` .---.  `, `( °_° ) `, ` \|X|/  `},
+		}, 8, 3),
+
+	// ── Swordfish (sleek and fast) ──
+	animated("swordfish",
+		[][]string{
+			{`---==><°>>`},
+			{` --==><°>>`},
+		},
+		[][]string{
+			{`<<°><==---`},
+			{`<<°><=-- `},
+		}, 10, 1),
+
+	// ── Baby fish (tiny and precious) ──
+	static("baby", []string{`>°>`}, []string{`<°<`}, 3, 1),
+
+	// ── Starfish (drifts slowly) ──
+	animated("starfish",
+		[][]string{
+			{` _/\_ `, ` >  < `, `  \/  `},
+			{`  /\  `, ` _><_ `, `  \/  `},
+		},
+		[][]string{
+			{` _/\_ `, ` >  < `, `  \/  `},
+			{`  /\  `, ` _><_ `, `  \/  `},
+		}, 6, 3),
 }
 
 // SpawnFish creates a fish at a random position.
@@ -164,6 +251,20 @@ func (f *Fish) Update(screenW, screenH, bottomReserved int) {
 	f.X += f.VX
 	f.Y += f.VY
 
+	// Advance animation frame
+	f.frameTick++
+	var frames [][]string
+	if f.GoingLeft {
+		frames = f.Species.Left
+	} else {
+		frames = f.Species.Right
+	}
+	// Animate every 4-6 ticks for a nice wiggle speed
+	if f.frameTick >= 5 {
+		f.frameTick = 0
+		f.Frame = (f.Frame + 1) % len(frames)
+	}
+
 	// Vertical bounds (keep fish in swimmable area)
 	minY := 2.0
 	maxY := float64(screenH - bottomReserved - f.Species.Height)
@@ -185,6 +286,7 @@ func (f *Fish) Update(screenW, screenH, bottomReserved int) {
 	if rand.Intn(500) == 0 {
 		f.GoingLeft = !f.GoingLeft
 		f.VX = -f.VX
+		f.Frame = 0
 	}
 }
 
@@ -198,12 +300,15 @@ func (f *Fish) IsOffscreen(screenW int) bool {
 
 // Render writes the fish sprite to the screen buffer.
 func (f *Fish) Render(s *Screen) {
-	var lines []string
+	var frames [][]string
 	if f.GoingLeft {
-		lines = f.Species.Left
+		frames = f.Species.Left
 	} else {
-		lines = f.Species.Right
+		frames = f.Species.Right
 	}
+
+	frame := f.Frame % len(frames)
+	lines := frames[frame]
 
 	row := int(f.Y)
 	col := int(f.X)
@@ -213,7 +318,6 @@ func (f *Fish) Render(s *Screen) {
 		if r < 1 || r > s.Height {
 			continue
 		}
-		// Clip to screen bounds
 		for j, ch := range line {
 			c := col + j
 			if c >= 1 && c <= s.Width && ch != ' ' {
