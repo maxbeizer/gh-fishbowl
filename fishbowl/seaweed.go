@@ -126,10 +126,57 @@ var anchor = []string{
 	`  |_|  `,
 }
 
+var brainCoral = []string{
+	` .~~. `,
+	`(~~~~)`,
+	`(~~~~)`,
+	` '~~' `,
+}
+
+var fanCoral = []string{
+	`  |  `,
+	` \|/ `,
+	`\_|_/`,
+	`  |  `,
+}
+
+var tubeCoral = []string{
+	` || `,
+	` || `,
+	`(||)`,
+	`(||)`,
+	` \/ `,
+}
+
+var branchingCoral = []string{
+	`  /\  `,
+	` /  \ `,
+	`/ /\ \`,
+	`|/ \| `,
+	`  ||  `,
+}
+
+var tableCoral = []string{
+	`________`,
+	`\______/`,
+	`   ||   `,
+	`   ||   `,
+}
+
+var fireCoral = []string{
+	` /\/\ `,
+	`//\\/\\`,
+	`|/\/\|`,
+	` \||/ `,
+}
+
+var coralTemplates = [][]string{brainCoral, fanCoral, tubeCoral, branchingCoral, tableCoral, fireCoral}
+
 var decorationChars = []string{"*", "☆", "♦", "⚬", "∘", ".", ",", "'", "^", "o"}
 
 // GenerateFloor creates the seaweed, decorations, structures, and sandy bottom.
-func GenerateFloor(screenW, screenH int) ([]Seaweed, []Decoration, []Structure, string) {
+// Optional theme overrides for decoration chars and floor chars.
+func GenerateFloor(screenW, screenH int, decoOverride []string, floorOverride []rune) ([]Seaweed, []Decoration, []Structure, string) {
 	// Seaweed: place every 4-8 columns, more densely
 	var weeds []Seaweed
 	x := 2
@@ -140,12 +187,16 @@ func GenerateFloor(screenW, screenH int) ([]Seaweed, []Decoration, []Structure, 
 	}
 
 	// Decorations scattered along the floor
+	dc := decorationChars
+	if len(decoOverride) > 0 {
+		dc = decoOverride
+	}
 	var decos []Decoration
 	for i := 0; i < screenW/6; i++ {
 		dx := 2 + rand.Intn(screenW-4)
 		decos = append(decos, Decoration{
 			X:    dx,
-			Char: decorationChars[rand.Intn(len(decorationChars))],
+			Char: dc[rand.Intn(len(dc))],
 		})
 	}
 
@@ -174,12 +225,44 @@ func GenerateFloor(screenW, screenH int) ([]Seaweed, []Decoration, []Structure, 
 	}
 	_ = placed
 
-	floor := buildFloorLine(screenW)
+	// Place 2-4 coral reef formations in the gaps between structures
+	coralCount := 2 + rand.Intn(3)
+	if screenW < 60 {
+		coralCount = 2
+	}
+	for i := 0; i < coralCount; i++ {
+		tmpl := coralTemplates[rand.Intn(len(coralTemplates))]
+		tmplW := len(tmpl[0])
+		cx := 3 + rand.Intn(screenW-tmplW-4)
+
+		// Check for overlap with existing structures
+		overlap := false
+		for _, st := range structures {
+			stW := len(st.Lines[0])
+			if cx < st.X+stW+2 && cx+tmplW > st.X-2 {
+				overlap = true
+				break
+			}
+		}
+		if overlap {
+			continue
+		}
+
+		structures = append(structures, Structure{
+			X:     cx,
+			Lines: tmpl,
+		})
+	}
+
+	floor := buildFloorLine(screenW, floorOverride)
 	return weeds, decos, structures, floor
 }
 
-func buildFloorLine(width int) string {
+func buildFloorLine(width int, floorOverride []rune) string {
 	chars := []rune{'═', '─', '╌', '~', '·', '.', ',', '░'}
+	if len(floorOverride) > 0 {
+		chars = floorOverride
+	}
 	line := make([]rune, width)
 	for i := range line {
 		r := rand.Intn(8)

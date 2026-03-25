@@ -14,16 +14,21 @@ var bubbleChars = []rune{'°', '○', 'o', '◦', '·'}
 var smallBubbles = []rune{'·', '°', '◦'}
 
 // SpawnBubble creates a bubble at a random bottom position.
-func SpawnBubble(screenW, screenH, bottomReserved int) *Bubble {
+func SpawnBubble(screenW, screenH, bottomReserved int, chars ...[]rune) *Bubble {
 	x := float64(1 + rand.Intn(screenW-2))
 	y := float64(screenH - bottomReserved)
+
+	bc := bubbleChars
+	if len(chars) > 0 && len(chars[0]) > 0 {
+		bc = chars[0]
+	}
 
 	return &Bubble{
 		X:     x,
 		Y:     y,
 		VY:    -(0.2 + rand.Float64()*0.4),
 		Drift: (rand.Float64() - 0.5) * 0.3,
-		Char:  bubbleChars[rand.Intn(len(bubbleChars))],
+		Char:  bc[rand.Intn(len(bc))],
 	}
 }
 

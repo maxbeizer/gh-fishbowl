@@ -95,20 +95,36 @@ func ReadInput(ch chan<- string) {
 			ch <- "quit"
 		case 'q', 'Q':
 			ch <- "quit"
-		case 27: // ESC
-			// Check for escape sequence
+		case 'i', 'I':
+			ch <- "interactive"
+		case 27: // ESC sequence
 			next, err := reader.ReadByte()
 			if err != nil {
 				ch <- "quit"
 				continue
 			}
 			if next == '[' {
-				_, _ = reader.ReadByte() // consume code
+				code, err := reader.ReadByte()
+				if err != nil {
+					continue
+				}
+				switch code {
+				case 'A':
+					ch <- "up"
+				case 'B':
+					ch <- "down"
+				case 'C':
+					ch <- "right"
+				case 'D':
+					ch <- "left"
+				default:
+					// unknown escape sequence, ignore
+				}
 			} else {
 				ch <- "quit"
 			}
 		default:
-			ch <- "quit"
+			ch <- "key"
 		}
 	}
 }

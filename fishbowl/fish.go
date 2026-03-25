@@ -222,9 +222,13 @@ const colorReset = "\033[0m"
 const ansiBold = "\033[1m"
 const ansiDim = "\033[2m"
 
-// SpawnFish creates a fish at a random position.
-func SpawnFish(screenW, screenH, bottomReserved int) *Fish {
-	species := allSpecies[rand.Intn(len(allSpecies))]
+// SpawnFish creates a fish at a random position from the given species pool.
+func SpawnFish(screenW, screenH, bottomReserved int, speciesPool ...[]*FishSpecies) *Fish {
+	pool := allSpecies
+	if len(speciesPool) > 0 && len(speciesPool[0]) > 0 {
+		pool = speciesPool[0]
+	}
+	species := pool[rand.Intn(len(pool))]
 	goingLeft := rand.Intn(2) == 0
 
 	speed := 0.3 + rand.Float64()*0.9
@@ -251,7 +255,7 @@ func SpawnFish(screenW, screenH, bottomReserved int) *Fish {
 
 	// ~5% chance of a color variant
 	var color string
-	if rand.Intn(20) == 0 {
+	if rand.Intn(7) == 0 {
 		color = fishColors[rand.Intn(len(fishColors))]
 	}
 
