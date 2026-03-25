@@ -8,6 +8,30 @@ import (
 	"time"
 )
 
+// TimeOfDay represents the ambient lighting period.
+type TimeOfDay int
+
+const (
+	DayTime   TimeOfDay = iota
+	DawnTime
+	DuskTime
+	NightTime
+)
+
+func detectTimeOfDay() TimeOfDay {
+	h := time.Now().Hour()
+	switch {
+	case h >= 5 && h < 8:
+		return DawnTime
+	case h >= 8 && h < 18:
+		return DayTime
+	case h >= 18 && h < 21:
+		return DuskTime
+	default:
+		return NightTime
+	}
+}
+
 // Config holds the fishbowl settings.
 type Config struct {
 	FPS       int
@@ -62,6 +86,7 @@ func Run(cfg Config) error {
 
 	// Water surface ripple
 	surfacePhase := 0
+	tod := detectTimeOfDay()
 
 	// Input and signal channels
 	inputCh := make(chan string, 1)
@@ -136,7 +161,7 @@ func Run(cfg Config) error {
 			screen.Write(1, 1, "\033[2J\033[H")
 
 			// Draw water surface ripple (row 1)
-			renderSurface(screen, surfacePhase)
+			renderSurface(screen, surfacePhase, tod)
 
 			// Draw floor
 			if !cfg.NoSeaweed {
@@ -148,9 +173,13 @@ func Run(cfg Config) error {
 				b.Render(screen)
 			}
 
-			// Draw fish
-			for _, f := range fish {
-				f.Render(screen)
+			// Draw fish in depth order (background → midground → foreground)
+			for depth := 0; depth <= 2; depth++ {
+				for _, f := range fish {
+					if f.Depth == depth {
+						f.Render(screen)
+					}
+				}
 			}
 
 			screen.EndFrame()
@@ -165,13 +194,40 @@ func Run(cfg Config) error {
 }
 
 // renderSurface draws an animated water surface line at the top.
-func renderSurface(s *Screen, phase int) {
-	patterns := [4]string{
-		`~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'`,
-		`'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~`,
-		`.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~`,
-		`~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.`,
+func renderSurface(s *Screen, phase int, tod TimeOfDay) {
+	var patterns [4]string
+
+	switch tod {
+	case DawnTime:
+		patterns = [4]string{
+			`~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.`,
+			`·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~`,
+			`.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~`,
+			`~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·~.~·`,
+		}
+	case NightTime:
+		patterns = [4]string{
+			`·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·`,
+			`:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:`,
+			`·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·`,
+			`.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.·:·.`,
+		}
+	case DuskTime:
+		patterns = [4]string{
+			`~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.`,
+			`-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~`,
+			`.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~`,
+			`~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-~.~-`,
+		}
+	default: // Day
+		patterns = [4]string{
+			`~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'`,
+			`'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~`,
+			`.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~`,
+			`~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.`,
+		}
 	}
+
 	pat := patterns[phase%4]
 	runes := []rune(pat)
 	if len(runes) > s.Width {

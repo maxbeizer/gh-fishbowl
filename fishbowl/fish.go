@@ -10,6 +10,8 @@ type Fish struct {
 	GoingLeft bool
 	Frame     int // animation frame for tail wiggle
 	frameTick int
+	Color     string // ANSI color code, empty = no color
+	Depth     int    // 0=background, 1=midground, 2=foreground
 }
 
 // FishSpecies defines the ASCII art for a type of fish.
@@ -205,12 +207,26 @@ var allSpecies = []*FishSpecies{
 		}, 6, 3),
 }
 
+// ANSI color codes for rare fish
+var fishColors = []string{
+	"\033[33m",  // gold
+	"\033[36m",  // cyan
+	"\033[35m",  // magenta
+	"\033[32m",  // green
+	"\033[91m",  // bright red
+	"\033[94m",  // bright blue
+	"\033[93m",  // bright yellow
+}
+
+const colorReset = "\033[0m"
+const ansiBold = "\033[1m"
+const ansiDim = "\033[2m"
+
 // SpawnFish creates a fish at a random position.
 func SpawnFish(screenW, screenH, bottomReserved int) *Fish {
 	species := allSpecies[rand.Intn(len(allSpecies))]
 	goingLeft := rand.Intn(2) == 0
 
-	// Horizontal speed between 0.3 and 1.2 cells per frame
 	speed := 0.3 + rand.Float64()*0.9
 
 	vx := speed
@@ -218,22 +234,37 @@ func SpawnFish(screenW, screenH, bottomReserved int) *Fish {
 		vx = -speed
 	}
 
-	// Slight vertical drift
 	vy := (rand.Float64() - 0.5) * 0.15
 
-	// Spawn in the swimmable area (rows 2 to screenH - bottomReserved - species height)
 	maxY := screenH - bottomReserved - species.Height
 	if maxY < 3 {
 		maxY = 3
 	}
 	y := float64(2 + rand.Intn(maxY-2))
 
-	// Spawn from edge or random position
 	var x float64
 	if goingLeft {
 		x = float64(screenW + rand.Intn(10))
 	} else {
 		x = float64(-species.Width - rand.Intn(10))
+	}
+
+	// ~5% chance of a color variant
+	var color string
+	if rand.Intn(20) == 0 {
+		color = fishColors[rand.Intn(len(fishColors))]
+	}
+
+	// Depth: 20% background, 60% midground, 20% foreground
+	depth := 1
+	r := rand.Intn(10)
+	if r < 2 {
+		depth = 0 // background — slow and dim
+		vx *= 0.5
+		vy *= 0.5
+	} else if r >= 8 {
+		depth = 2 // foreground — fast and bold
+		vx *= 1.4
 	}
 
 	return &Fish{
@@ -243,6 +274,8 @@ func SpawnFish(screenW, screenH, bottomReserved int) *Fish {
 		VY:        vy,
 		Species:   species,
 		GoingLeft: goingLeft,
+		Color:     color,
+		Depth:     depth,
 	}
 }
 
@@ -313,6 +346,21 @@ func (f *Fish) Render(s *Screen) {
 	row := int(f.Y)
 	col := int(f.X)
 
+	// Build style prefix from depth + color
+	var prefix, suffix string
+	switch f.Depth {
+	case 0:
+		prefix = ansiDim
+		suffix = colorReset
+	case 2:
+		prefix = ansiBold
+		suffix = colorReset
+	}
+	if f.Color != "" {
+		prefix = f.Color + prefix
+		suffix = colorReset
+	}
+
 	for i, line := range lines {
 		r := row + i
 		if r < 1 || r > s.Height {
@@ -321,7 +369,11 @@ func (f *Fish) Render(s *Screen) {
 		for j, ch := range line {
 			c := col + j
 			if c >= 1 && c <= s.Width && ch != ' ' {
-				s.Write(r, c, string(ch))
+				if prefix != "" {
+					s.Write(r, c, prefix+string(ch)+suffix)
+				} else {
+					s.Write(r, c, string(ch))
+				}
 			}
 		}
 	}
