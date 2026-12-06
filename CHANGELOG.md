@@ -59,7 +59,7 @@ themselves, and your repository's pull requests can swim in it.
 - Star and fork counts of 10,000 or more were shown as garbage.
 - A lone Esc did not exit until another key was pressed, and Ctrl+arrow keys
   exited.
-- Terminals narrower than about 13 columns crashed on startup.
+- Very narrow terminals (under about 13 columns) could crash on startup.
 - Left-facing swordfish, narwhal and penguin sprites did not match their
   right-facing ones.
 
