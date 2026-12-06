@@ -2,147 +2,79 @@ package fishbowl
 
 import "time"
 
-// Theme defines seasonal overrides for the fishbowl.
+// Theme defines seasonal overrides for the fishbowl. Every glyph must be one
+// cell wide in every terminal, so nothing here may have an emoji form.
 type Theme struct {
 	Name         string
-	ExtraSpecies []*FishSpecies // additional species for this theme
-	BubbleChars  []rune         // override bubble characters (nil = use default)
-	DecoChars    []string       // override decoration characters (nil = use default)
-	FloorChars   []rune         // override floor characters (nil = use default)
+	ExtraSpecies []*Species
+	BubbleChars  []rune // nil = bubbles grow as they rise
+	DecoChars    []rune // nil = default shells and pebbles
+	SandChars    []rune // nil = default sand
 }
-
-// ── Halloween (October) ──
 
 var halloweenTheme = &Theme{
 	Name: "halloween",
-	ExtraSpecies: []*FishSpecies{
-		// Ghost fish — symmetrical, no left/right variants
-		{
-			Name:   "ghost",
-			Right:  [][]string{{`~(°o°)~`}},
-			Left:   [][]string{{`~(°o°)~`}},
-			Width:  7,
-			Height: 1,
-		},
-		// Bat
-		animated("bat",
-			[][]string{
-				{`>/°\<`},
-				{`>|°|<`},
-			},
-			[][]string{
-				{`>/°\<`},
-				{`>|°|<`},
-			}, 5, 1),
-		// Spooky skull fish
-		static("skull-fish",
-			[]string{`=-{☠>>`}, []string{`<<☠}-=`}, 6, 1),
+	ExtraSpecies: []*Species{
+		species("ghost", Swim, 1.5, 3, 6, []Color{white, silver}, `~(°o°)~`),
+		species("bat", Swim, 4, 7, 5, []Color{purple, grey},
+			`>/°\<`,
+			`>|°|<`).frameTime(0.15),
+		species("bonefish", Swim, 3, 6, 5, []Color{white, silver}, `>-+++°>`),
 	},
-	BubbleChars: []rune{'◦', '·', '°', '☆', '~'},
-	DecoChars:   []string{"🎃", "☠", "†", "‡", "∴", "◌", "⚰"},
-	FloorChars:  []rune{'▓', '░', '▒', '~', '·', '†', '─'},
+	BubbleChars: []rune{'°', '·', '~', '+'},
+	DecoChars:   []rune{'†', '‡', '∴', 'x', '+'},
+	SandChars:   []rune{'.', ':', '~', '†', '.', '.'},
 }
-
-// ── Winter (December–February) ──
 
 var winterTheme = &Theme{
 	Name: "winter",
-	ExtraSpecies: []*FishSpecies{
-		// Penguin
-		static("penguin",
-			[]string{
-				` (°>  `,
-				` / |  `,
-				`(__|) `,
-			},
-			[]string{
-				`  <°) `,
-				`  | \ `,
-				` (|__) `,
-			}, 7, 3),
-		// Narwhal
-		animated("narwhal",
-			[][]string{
-				{`---==>(°>>`},
-				{` --==>(°>>`},
-			},
-			[][]string{
-				{`<<°)<==---`},
-				{`<<°)<=-- `},
-			}, 10, 1),
-		// Snowman fish
-		static("snowfish",
-			[]string{`>o°o>`}, []string{`<o°o<`}, 5, 1),
+	ExtraSpecies: []*Species{
+		species("penguin", Swim, 5, 9, 5, []Color{silver, white}, `
+ (°>
+/( )
+ ^^`),
+		species("narwhal", Swim, 3, 6, 4, []Color{silver, cyan},
+			`>=(  °)==--`,
+			`}=(  °)==--`).frameTime(0.3),
+		species("snowfish", Swim, 3, 6, 5, []Color{white, cyan}, `>o°o>`),
 	},
-	BubbleChars: []rune{'❄', '*', '+', '·', '°'},
-	DecoChars:   []string{"❄", "*", "+", "·", "°", "☃", "♦"},
-	FloorChars:  []rune{'═', '╪', '╫', '─', '·', '*', '░'},
+	BubbleChars: []rune{'*', '+', '·', '°'},
+	DecoChars:   []rune{'*', '+', '·', '°', '^'},
+	SandChars:   []rune{'.', '*', '·', '.', ':', '.'},
 }
-
-// ── Spring (March–May) ──
 
 var springTheme = &Theme{
 	Name: "spring",
-	ExtraSpecies: []*FishSpecies{
-		// Butterfly fish — symmetrical
-		{
-			Name:   "butterfly",
-			Right:  [][]string{{`}°{`}},
-			Left:   [][]string{{`}°{`}},
-			Width:  3,
-			Height: 1,
-		},
-		// Frog
-		animated("frog",
-			[][]string{
-				{`@..@`, `(  )`, ` )( `},
-				{`@..@`, `(°°)`, ` )( `},
-			},
-			[][]string{
-				{`@..@`, `(  )`, ` )( `},
-				{`@..@`, `(°°)`, ` )( `},
-			}, 4, 3),
-		// Tadpole
-		static("tadpole",
-			[]string{`o~~~`}, []string{`~~~o`}, 4, 1),
+	ExtraSpecies: []*Species{
+		species("butterfly", Swim, 2, 4, 5, []Color{pink, gold, purple},
+			`}°{`,
+			`>°<`).frameTime(0.2),
+		species("frog", Swim, 2, 4, 3, []Color{green}, `
+@..@
+(  )
+ )(`, `
+@..@
+(°°)
+ )(`).frameTime(0.6),
+		species("tadpole", Swim, 3, 6, 5, []Color{green, grey},
+			`~~~o`,
+			`-~~o`).frameTime(0.18),
 	},
-	BubbleChars: []rune{'°', '○', 'o', '◦', '·', '*'},
-	DecoChars:   []string{"❀", "✿", "@", "♣", "❁", "⌘", "°"},
-	FloorChars:  []rune{'─', '~', '·', '.', ',', '♣', '░'},
+	DecoChars: []rune{'✿', '❀', '@', '°', '*'},
+	SandChars: []rune{'.', ',', '~', '.', ':', '.'},
 }
-
-// ── Summer (June–August) ──
 
 var summerTheme = &Theme{
 	Name: "summer",
-	ExtraSpecies: []*FishSpecies{
-		// Sunfish
-		static("sunfish",
-			[]string{
-				` .--. `,
-				`(°  )>`,
-				` '--' `,
-			},
-			[]string{
-				` .--. `,
-				`<(  °)`,
-				` '--' `,
-			}, 6, 3),
-		// Clownfish
-		animated("clownfish",
-			[][]string{
-				{`>|°)>`},
-				{`>)°|>`},
-			},
-			[][]string{
-				{`<(°|<`},
-				{`<|°(<`},
-			}, 5, 1),
+	ExtraSpecies: []*Species{
+		species("sunfish", Swim, 1.5, 3, 4, []Color{gold, orange}, `
+ .--.
+(  °)>
+ '--'`),
+		species("clownfish", Swim, 3, 6, 6, []Color{orange},
+			`>|)°>`,
+			`>)|°>`),
 	},
-	// Summer uses defaults — nil means "keep default"
-	BubbleChars: nil,
-	DecoChars:   nil,
-	FloorChars:  nil,
 }
 
 var themesByName = map[string]*Theme{
@@ -152,30 +84,25 @@ var themesByName = map[string]*Theme{
 	"summer":    summerTheme,
 }
 
-// DetectTheme picks a theme based on the current month.
-func DetectTheme() *Theme {
-	switch time.Now().Month() {
+// DetectTheme picks a theme based on the month.
+func DetectTheme(now time.Time) *Theme {
+	switch now.Month() {
 	case time.October:
 		return halloweenTheme
 	case time.December, time.January, time.February:
 		return winterTheme
 	case time.March, time.April, time.May:
 		return springTheme
-	case time.June, time.July, time.August:
-		return summerTheme
 	default:
-		// September, November — no special theme
 		return summerTheme
 	}
 }
 
-// ResolveTheme returns a theme by name, or auto-detects if name is "auto".
-func ResolveTheme(name string) *Theme {
-	if name == "auto" || name == "" {
-		return DetectTheme()
-	}
+// ResolveTheme returns a theme by name, or picks by date for "auto" and
+// unknown names.
+func ResolveTheme(name string, now time.Time) *Theme {
 	if t, ok := themesByName[name]; ok {
 		return t
 	}
-	return DetectTheme()
+	return DetectTheme(now)
 }

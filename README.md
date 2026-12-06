@@ -5,15 +5,20 @@ A peaceful ASCII fishbowl screensaver for your terminal.
 Watch fish swim, bubbles rise, and seaweed sway — right in your terminal.
 
 ```
-~.~'~.~'~.~'~.~'~.~'~.~'~.~'~.~'
-   °    o        °
-        ><>      ~(°o°)~     °
-   ><))°>     ><>  ><>   <°((<>
-        °  ><>          }°{
-     <><       ><))°>     <°((<>
-   ° o    V('.')V
-   )|  {|  ~/~  ()()  ~/~  |  ~/~
-   ─═──·─|_________|──♦──═──☆──═─
+~~~~~~~~--..---~~~~---...--~~~~~~~~~~~~~~~~~~~~~--.....--~~~~~~----~~~~~~~~~~~~
+      o          <>< <><  <><
+      o             <><  <><          .--.                    ,
+                                     ( °° )                  /°>
+   #102 }  °)>                        }  {                    '
+                        ><))°> #104   /  \       >==(°>----
+
+       )              (    /\                        /   )
+       )        .     (   /__\  /\     _______       /  (        .---------.
+   {  (    \ | /       )  |[]| /__\   ( $*$*$ )   )  |  (        | cli/cli  |
+   )  (     \|/        )  |  |_|[]|   |=======|   )  \  (        | * 47k    |
+   (  (    \_|_/    )  )  |  _    |   |_______|  (   \   )       '----+-----'
+ @ (  (      |   *  )  )o |_|_|___|  V('.')V    ,(  ,/   )  *         |
+,._.:.:_.....,........,.._...,..:.......,.,_:...........,,_.:.:....,.._._..::..
 ```
 
 ## Install
@@ -25,56 +30,77 @@ gh extension install maxbeizer/gh-fishbowl
 ## Usage
 
 ```bash
-gh fishbowl              # just vibes
-gh fishbowl --theme halloween  # spooky season 🎃
-gh fishbowl --repo owner/name  # repo stats as decorations
-gh fishbowl -R auto            # stats from current repo
+gh fishbowl                    # just vibes
+gh fishbowl --theme halloween  # spooky season
+gh fishbowl --repo owner/name  # a repo's pull requests join the tank
+gh fishbowl -R auto            # same, for the repo you're standing in
 ```
 
-Press **any key** or **Ctrl+C** to exit. Press **i** to swim! 🏊
+| Key | What it does |
+|-----|--------------|
+| `f` or space | Drop fish food |
+| `s` | Call a shark |
+| arrows or `hjkl` | Take control of a fish |
+| `i` | Take or release control |
+| `q`, Esc, Ctrl+C | Exit |
+
+It is a screensaver, so any other key exits too, unless you are steering a fish.
 
 ## Options
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--fps` | `10` | Animation frames per second |
-| `--fish` | auto | Number of fish (auto-scales to terminal size) |
-| `--no-bubbles` | `false` | Disable rising bubbles |
+| `--fps` | `30` | Frames drawn per second (1-60). Swim speed is unaffected |
+| `--fish` | auto | Number of solo fish (auto-scales to terminal size) |
+| `--no-bubbles` | `false` | Disable bubbles |
 | `--no-seaweed` | `false` | Disable seaweed and bottom decorations |
+| `--no-color` | `false` | Characters only. `NO_COLOR` does the same |
 | `--theme` | `auto` | Seasonal theme: `auto\|halloween\|winter\|spring\|summer` |
-| `--repo`, `-R` | | GitHub repo (`owner/name` or `auto`) to show stats as decorations |
+| `--repo`, `-R` | | GitHub repo (`owner/name` or `auto`) to bring into the tank |
+| `--seed` | random | Replay the same tank |
 
-## Features
+## What's in the tank
 
-### 🐟 Fish (20+ species)
-Minnows, angelfish, pufferfish, whales, jellyfish, crabs, turtles, octopi, seahorses, swordfish, starfish — all with animated sprites and left/right variants. ~15% spawn with ANSI color (gold, cyan, magenta...).
+### Animals that behave like themselves
+Fish cruise and bob, swordfish streak past, turtles amble, and a whale occasionally spouts. Jellyfish and octopuses pulse upward and sink. Crabs and starfish keep to the sand. Seahorses hover from one strand of seaweed to the next. Minnows travel in loose schools.
 
-### 🫧 Bubbles
-Rising from the floor and puffed from fish mouths, with gentle lateral drift.
+### Things happen
+- Food falls from the surface every so often, or when you press `f`, and everything nearby goes for it.
+- A shark crosses now and then, or when you press `s`, and the fish scatter.
+- The treasure chest opens and lets out a burst of bubbles.
+- Vents on the floor release bubble streams.
 
-### 🌿 Scenery
-Swaying seaweed (3 styles), treasure chest, castle, coral reefs, anchor, starfish and shell decorations on a sandy floor.
+### Swim mode
+Press an arrow key to take over a bright yellow fish. Left and right set its heading, up and down change its depth, and tapping the way you're already going gives a burst of speed. Small fish keep their distance.
 
-### 🐠 Schools
-Minnows swim in V-formation, turning together with a slight delay.
+### Depth and light
+Distant fish fade into the water and pass behind the scenery; near ones are bold and pass in front. The water is a gradient that follows your local time through dawn, day, dusk and night, with slow shafts of light on truecolor terminals. On 16-colour terminals the water is left unpainted.
 
-### 🎮 Interactive Mode
-Press `i` to take control of a bright yellow player fish. Swim with arrow keys!
+### Your repo, as fish
+With `--repo`, a signpost shows the repo's stars and forks, and each open pull request (up to 12) swims around wearing its number:
 
-### 🌊 Parallax Depth
-Background fish are dim and slow. Foreground fish are bold and fast. Creates a 3D layered feel.
+| Pull request | Fish |
+|--------------|------|
+| Checks failing | Red pufferfish |
+| Checks running | Gold fish |
+| Approved | Green angelfish |
+| Changes requested | Orange tropical fish |
+| Draft | Small grey fish |
+| Anything else | Blue fish |
 
-### 🕐 Time of Day
-The water surface changes based on your local time — bright ripples by day, soft dots at night.
+### Seasonal themes
+- **Halloween** (Oct): ghosts, bats and bonefish
+- **Winter** (Dec–Feb): penguins, narwhals and snowy bubbles
+- **Spring** (Mar–May): butterflies, frogs and tadpoles
+- **Summer** (the rest): sunfish and clownfish
 
-### 🎃 Seasonal Themes
-- **Halloween** (Oct): ghost fish, bats, skull-fish, spooky decorations
-- **Winter** (Dec–Feb): penguins, narwhals, snowflake bubbles ❄
-- **Spring** (Mar–May): butterflies, frogs, tadpoles, flower decorations ❀
-- **Summer** (Jun–Aug): sunfish, clownfish, tropical vibes
+## How it's built
 
-### 📊 Repo Stats
-Pass `--repo owner/name` to scatter starfish (☆) for stars and tridents (Ψ) for forks. Use `--repo auto` (or `-R auto`) to detect the repo from your current git checkout.
+- `fishbowl/world.go` is the simulation. It advances in fixed 1/30 s steps from a seeded random source and draws into a plain `Canvas`, so it never touches the terminal.
+- `fishbowl/run.go` is the only terminal code. It copies the canvas to [tcell](https://github.com/gdamore/tcell), which sends just the cells that changed.
+- `fishbowl/species.go` and `fishbowl/theme.go` hold the art. Sprites are drawn facing right only; the left-facing version is generated.
+
+Tests run the simulation headless. `go test ./fishbowl -update` regenerates the golden frame in `fishbowl/testdata` after an intentional visual change.
 
 ## Development
 
